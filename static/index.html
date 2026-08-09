@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Real-time GPS position monitoring dashboard for u-blox ZED-F9P on NVIDIA Jetson">
+    <title>GPS Streamer — Live Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- ─── Header ─────────────────────────────────────────────── -->
+    <header id="header">
+        <div class="header-left">
+            <div class="logo">
+                <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                    <path d="M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" opacity="0.5"/>
+                </svg>
+                <h1>GPS Streamer</h1>
+            </div>
+            <span class="device-badge">ZED-F9P</span>
+        </div>
+        <div class="header-right">
+            <div id="connection-status" class="status-indicator disconnected">
+                <span class="status-dot"></span>
+                <span class="status-text">Disconnected</span>
+            </div>
+            <div class="header-meta">
+                <span id="header-rate">0 Hz</span>
+                <span class="meta-sep">•</span>
+                <span id="header-uptime">0s</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ─── Main Content ───────────────────────────────────────── -->
+    <main id="main-content">
+        <!-- Fix Quality Banner -->
+        <div id="fix-banner" class="fix-banner no-fix">
+            <div class="fix-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                </svg>
+            </div>
+            <div class="fix-details">
+                <span id="fix-mode-text" class="fix-mode">No Fix</span>
+                <span id="fix-accuracy" class="fix-accuracy">—</span>
+            </div>
+        </div>
+
+        <!-- Coordinates Grid -->
+        <section class="coords-grid">
+            <div class="coord-card" id="card-lat">
+                <div class="coord-label">Latitude</div>
+                <div class="coord-value" id="val-lat">—</div>
+                <div class="coord-unit">° N/S</div>
+            </div>
+            <div class="coord-card" id="card-lon">
+                <div class="coord-label">Longitude</div>
+                <div class="coord-value" id="val-lon">—</div>
+                <div class="coord-unit">° E/W</div>
+            </div>
+            <div class="coord-card" id="card-alt">
+                <div class="coord-label">Altitude</div>
+                <div class="coord-value" id="val-alt">—</div>
+                <div class="coord-unit">meters MSL</div>
+            </div>
+            <div class="coord-card" id="card-speed">
+                <div class="coord-label">Speed</div>
+                <div class="coord-value" id="val-speed">—</div>
+                <div class="coord-unit">m/s</div>
+            </div>
+            <div class="coord-card" id="card-track">
+                <div class="coord-label">Heading</div>
+                <div class="coord-value" id="val-track">—</div>
+                <div class="coord-unit">° true</div>
+            </div>
+            <div class="coord-card" id="card-sats">
+                <div class="coord-label">Satellites</div>
+                <div class="coord-value" id="val-sats">—</div>
+                <div class="coord-unit">used / visible</div>
+            </div>
+        </section>
+
+        <!-- Map & Sky Plot Row -->
+        <section class="map-sky-row">
+            <div class="panel map-panel">
+                <div class="panel-header">
+                    <h2>Position Map</h2>
+                    <button id="btn-center-map" class="btn-icon" title="Center map on position">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                        </svg>
+                    </button>
+                </div>
+                <div id="map" class="map-container"></div>
+            </div>
+            <div class="panel sky-panel">
+                <div class="panel-header">
+                    <h2>Satellite Sky Plot</h2>
+                    <span id="sat-summary" class="sat-summary">0 sats</span>
+                </div>
+                <canvas id="sky-plot" width="320" height="320"></canvas>
+                <div class="sky-legend">
+                    <span class="legend-item"><span class="legend-dot gps"></span>GPS</span>
+                    <span class="legend-item"><span class="legend-dot galileo"></span>Galileo</span>
+                    <span class="legend-item"><span class="legend-dot glonass"></span>GLONASS</span>
+                    <span class="legend-item"><span class="legend-dot beidou"></span>BeiDou</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stats Row -->
+        <section class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value" id="stat-rate">0</div>
+                    <div class="stat-label">Messages/sec</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value" id="stat-latency">—</div>
+                    <div class="stat-label">Latency (ms)</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value" id="stat-total">0</div>
+                    <div class="stat-label">Total Messages</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                        <line x1="8" y1="21" x2="16" y2="21"/>
+                        <line x1="12" y1="17" x2="12" y2="21"/>
+                    </svg>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value" id="stat-clients">0</div>
+                    <div class="stat-label">WS Clients</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Connection Info -->
+        <section class="connection-info">
+            <h2>Connection Endpoints</h2>
+            <div class="endpoint-grid">
+                <div class="endpoint-card">
+                    <div class="endpoint-proto">ZeroMQ SUB</div>
+                    <code id="endpoint-zmq">tcp://&lt;host&gt;:5555</code>
+                    <div class="endpoint-desc">Topic: <code>gps.position</code> • MessagePack</div>
+                </div>
+                <div class="endpoint-card">
+                    <div class="endpoint-proto">WebSocket</div>
+                    <code id="endpoint-ws">ws://&lt;host&gt;:8080/ws/stream</code>
+                    <div class="endpoint-desc">JSON • Auto-reconnect</div>
+                </div>
+                <div class="endpoint-card">
+                    <div class="endpoint-proto">REST API</div>
+                    <code id="endpoint-rest">http://&lt;host&gt;:8080/api/position</code>
+                    <div class="endpoint-desc">GET • JSON response</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <span>GPS Streamer v1.0.0</span>
+        <span class="footer-sep">•</span>
+        <span>u-blox ZED-F9P @ 25Hz</span>
+        <span class="footer-sep">•</span>
+        <span>NVIDIA Jetson</span>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>

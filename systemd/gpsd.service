@@ -1,0 +1,18 @@
+[Unit]
+Description=GPS daemon (u-blox ZED-F9P)
+Documentation=man:gpsd(8)
+After=network.target dev-ttyACM0.device
+BindsTo=dev-ttyACM0.device
+
+[Service]
+Type=forking
+ExecStart=/usr/local/sbin/gpsd -nG -s 115200 /dev/ttyACM0
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+
+# Security
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

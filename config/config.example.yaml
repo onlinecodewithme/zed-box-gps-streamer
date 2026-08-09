@@ -1,0 +1,30 @@
+# GPS Streamer Configuration
+# ──────────────────────────
+
+gps:
+  # gpsd connection
+  gpsd_host: "127.0.0.1"
+  gpsd_port: 2947
+  # Update rate in Hz (ZED-F9P supports up to 25Hz)
+  update_rate_hz: 25
+  # Device identifier for messages
+  device_name: "ZED-F9P"
+
+zmq:
+  # ZeroMQ PUB socket bind address
+  bind_address: "tcp://*:5555"
+  # Topic prefix for GPS position messages
+  topic: "gps.position"
+  # High-water mark (max queued messages before dropping)
+  hwm: 100
+
+http:
+  # FastAPI / WebSocket server
+  host: "0.0.0.0"
+  port: 8080
+  # CORS allowed origins (empty = allow all)
+  cors_origins: []
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"

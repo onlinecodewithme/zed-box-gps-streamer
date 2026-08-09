@@ -1,0 +1,39 @@
+[Unit]
+Description=GPS Coordinate Streamer (ZMQ + WebSocket)
+Documentation=file:///home/x4/projects/xavier_gps_streamer/README.md
+After=network-online.target gpsd.service
+Wants=network-online.target gpsd.service
+
+[Service]
+Type=simple
+User=x4
+Group=x4
+WorkingDirectory=/home/x4/projects/xavier_gps_streamer
+ExecStart=/usr/bin/python3 -m gps_streamer --config /home/x4/projects/xavier_gps_streamer/config/config.yaml
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+# Environment
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPATH=/home/x4/projects/xavier_gps_streamer
+
+# Resource limits
+MemoryMax=256M
+CPUQuota=50%
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/x4/projects/xavier_gps_streamer
+PrivateTmp=true
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=gps-streamer
+
+[Install]
+WantedBy=multi-user.target

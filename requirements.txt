@@ -1,0 +1,7 @@
+pyzmq>=25.0
+msgpack>=1.0
+fastapi>=0.100
+uvicorn[standard]>=0.20
+websockets>=11.0
+pyyaml>=6.0
+gpsdclient>=1.3
