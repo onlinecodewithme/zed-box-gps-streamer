@@ -59,6 +59,18 @@ sudo scripts/install.sh
 
 After installation, the GPS streamer starts automatically on every boot.
 
+The installer renders `systemd/gps-streamer.service` for the invoking user and
+the project's actual location, so the repo can live anywhere. Overrides:
+
+```bash
+sudo GPS_SERVICE_USER=user scripts/install.sh   # run service as another user
+sudo GPSD_MODE=skip scripts/install.sh          # never touch gpsd
+sudo GPSD_MODE=systemd scripts/install.sh       # force bundled gpsd.service
+```
+
+`GPSD_MODE=auto` (default) leaves gpsd alone if it is already launched from
+root's crontab or an existing systemd unit, to avoid two gpsd instances at boot.
+
 **Service commands:**
 
 ```bash
@@ -91,7 +103,8 @@ xavier_gps_streamer/
 │   ├── config.yaml            #   Active configuration
 │   └── config.example.yaml    #   Reference / template
 ├── systemd/                   # Service files
-│   └── gps-streamer.service   #   Systemd unit
+│   ├── gps-streamer.service   #   Systemd unit template (rendered by install.sh)
+│   └── gpsd.service           #   Optional gpsd unit
 ├── scripts/                   # Deployment
 │   ├── install.sh             #   One-step installer
 │   └── uninstall.sh           #   Service removal
@@ -117,7 +130,7 @@ From any device on the network:
 
 ```bash
 pip install pyzmq msgpack
-python3 clients/zmq_subscriber.py --host 192.168.1.70
+python3 clients/zmq_subscriber.py --host 192.168.1.110
 ```
 
 Or in your own code:
@@ -127,7 +140,7 @@ import zmq, msgpack
 
 ctx = zmq.Context()
 sub = ctx.socket(zmq.SUB)
-sub.connect("tcp://192.168.1.70:5555")
+sub.connect("tcp://192.168.1.110:5555")
 sub.setsockopt_string(zmq.SUBSCRIBE, "gps.position")
 
 while True:
@@ -139,15 +152,15 @@ while True:
 ### WebSocket (Browser / Python)
 
 ```bash
-python3 clients/ws_client.py --host 192.168.1.70
+python3 clients/ws_client.py --host 192.168.1.110
 ```
 
 ### REST API
 
 ```bash
-curl http://192.168.1.70:8080/api/position
-curl http://192.168.1.70:8080/api/satellites
-curl http://192.168.1.70:8080/api/health
+curl http://192.168.1.110:8080/api/position
+curl http://192.168.1.110:8080/api/satellites
+curl http://192.168.1.110:8080/api/health
 ```
 
 ## Configuration

@@ -1,23 +1,27 @@
+# Template unit — scripts/install.sh fills in the @PLACEHOLDER@ values
+# (service user/group, project dir, python path) for the target host.
+# Do not copy this file to /etc/systemd/system directly.
 [Unit]
 Description=GPS Coordinate Streamer (ZMQ + WebSocket)
-Documentation=file:///home/x4/projects/xavier_gps_streamer/README.md
+Documentation=file://@PROJECT_DIR@/README.md
 After=network-online.target gpsd.service
 Wants=network-online.target gpsd.service
-
-[Service]
-Type=simple
-User=x4
-Group=x4
-WorkingDirectory=/home/x4/projects/xavier_gps_streamer
-ExecStart=/usr/bin/python3 -m gps_streamer --config /home/x4/projects/xavier_gps_streamer/config/config.yaml
-Restart=always
-RestartSec=5
+# Start-rate limits belong in [Unit]; systemd ignores them under [Service]
 StartLimitIntervalSec=60
 StartLimitBurst=5
 
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+WorkingDirectory=@PROJECT_DIR@
+ExecStart=@PYTHON@ -m gps_streamer --config @PROJECT_DIR@/config/config.yaml
+Restart=always
+RestartSec=5
+
 # Environment
 Environment=PYTHONUNBUFFERED=1
-Environment=PYTHONPATH=/home/x4/projects/xavier_gps_streamer
+Environment=PYTHONPATH=@PROJECT_DIR@
 
 # Resource limits
 MemoryMax=256M
@@ -27,7 +31,7 @@ CPUQuota=50%
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/home/x4/projects/xavier_gps_streamer
+ReadWritePaths=@PROJECT_DIR@
 PrivateTmp=true
 
 # Logging

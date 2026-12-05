@@ -139,7 +139,7 @@ Real-time GPS position stream. Messages are JSON-encoded position objects (same 
 **Connection:**
 
 ```javascript
-const ws = new WebSocket('ws://192.168.1.70:8080/ws/stream');
+const ws = new WebSocket('ws://192.168.1.110:8080/ws/stream');
 ws.onmessage = (event) => {
     const pos = JSON.parse(event.data);
     if (pos.type === 'heartbeat') return; // Server heartbeat
@@ -193,7 +193,7 @@ import zmq, msgpack
 
 ctx = zmq.Context()
 sub = ctx.socket(zmq.SUB)
-sub.connect("tcp://192.168.1.70:5555")
+sub.connect("tcp://192.168.1.110:5555")
 sub.setsockopt_string(zmq.SUBSCRIBE, "gps.position")
 
 while True:

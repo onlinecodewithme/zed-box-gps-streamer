@@ -88,3 +88,25 @@ The u-blox ZED-F9P supports output rates from 1Hz to 25Hz. Higher rates provide:
 For stationary applications, 1-5Hz is typically sufficient.
 
 > **Note:** The actual rate depends on gpsd's output, which may be lower than the configured rate if the receiver is in power-saving mode or has limited satellite visibility.
+
+### Setting the receiver's rate
+
+`update_rate_hz` does **not** configure the receiver. The F9P ships at 1Hz
+(`CFG-RATE-MEAS = 1000` ms); set its measurement period with gpsd's `ubxtool`
+(gpsd must be running). `-P 27.31` is the receiver's protocol version as
+reported by gpsd (`PROTVER=` in the streamer's startup log).
+
+```bash
+# If ubxtool fails with "failed to import gps", point it at gpsd's bindings:
+UBX="env PYTHONPATH=/usr/local/lib/python3/dist-packages python3 /usr/local/bin/ubxtool"
+
+$UBX -P 27.31 -g CFG-RATE-MEAS              # read current period (ms)
+$UBX -P 27.31 -z CFG-RATE-MEAS,40,1         # 25Hz in RAM only (test)
+$UBX -P 27.31 -z CFG-RATE-MEAS,40,6         # persist to BBR + flash
+$UBX -P 27.31 -z CFG-RATE-MEAS,1000,7       # revert to 1Hz everywhere
+```
+
+Layer bitmask for `-z`: `1` = RAM, `2` = BBR, `4` = flash. Confirm the
+achieved rate with `curl http://<host>:8080/api/health` (`message_rate_hz`).
+The receiver may not sustain 25Hz with all constellations once it has a fix
+or RTK; if the rate falls short, use 50 ms (20Hz) or 100 ms (10Hz).

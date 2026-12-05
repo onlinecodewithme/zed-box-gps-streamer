@@ -54,7 +54,7 @@ journalctl -u gps-streamer -n 50 --no-pager
 ss -tlnp | grep -E '5555|8080'
 
 # Try running manually
-cd /home/x4/projects/xavier_gps_streamer
+cd ~/xavier_gps_streamer   # or wherever the project is deployed
 python -m gps_streamer
 ```
 
