@@ -7,8 +7,8 @@ real-time position updates.
 
 Usage:
     python3 ws_client.py                              # Default: localhost:8080
-    python3 ws_client.py --host 192.168.1.70          # Remote host
-    python3 ws_client.py --host 192.168.1.70 --port 8080
+    python3 ws_client.py --host 192.168.1.110          # Remote host
+    python3 ws_client.py --host 192.168.1.110 --port 8080
 
 Requirements:
     pip install websockets

@@ -7,8 +7,8 @@ GPS data from the GPS Streamer at ~25Hz.
 
 Usage:
     python3 zmq_subscriber.py                          # Default: localhost
-    python3 zmq_subscriber.py --host 192.168.1.70      # Remote host
-    python3 zmq_subscriber.py --host 192.168.1.70 -v   # Verbose output
+    python3 zmq_subscriber.py --host 192.168.1.110      # Remote host
+    python3 zmq_subscriber.py --host 192.168.1.110 -v   # Verbose output
 
 Requirements:
     pip install pyzmq msgpack
